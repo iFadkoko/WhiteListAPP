@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 
+/// Calm, minimalist empty state following Stitch's Pure Obsidian & Luminous
+/// tonal surfaces (No-Line Rule, concise one-sentence guidance).
 class EmptyStateWidget extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
+  final Widget? action;
 
   const EmptyStateWidget({
     super.key,
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.action,
   });
 
   @override
@@ -19,35 +24,60 @@ class EmptyStateWidget extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(40),
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 40),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
-              size: 56,
-              color: isDark
-                  ? AppColors.darkTextHint.withValues(alpha: 0.5)
-                  : AppColors.lightTextHint.withValues(alpha: 0.5),
+            Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                color: isDark
+                    ? AppColors.darkSurfaceContainer
+                    : AppColors.lightSurfaceContainer,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                icon,
+                size: 28,
+                color: isDark
+                    ? AppColors.darkOnSurfaceVariant
+                    : AppColors.lightOnSurfaceVariant,
+              ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             Text(
               title,
-              style: TextStyle(
-                fontSize: 16,
+              textAlign: TextAlign.center,
+              style: AppTheme.displayStyle(
+                fontSize: 17,
                 fontWeight: FontWeight.w600,
-                color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                color: isDark
+                    ? AppColors.darkOnSurface
+                    : AppColors.lightOnSurface,
+                letterSpacing: -0.2,
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                color: isDark ? AppColors.darkTextHint : AppColors.lightTextHint,
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 280),
+              child: Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                style: AppTheme.bodyStyle(
+                  fontSize: 13,
+                  height: 1.45,
+                  color: isDark
+                      ? AppColors.darkOnSurfaceVariant
+                      : AppColors.lightOnSurfaceVariant,
+                ),
               ),
             ),
+            if (action != null) ...[
+              const SizedBox(height: 20),
+              action!,
+            ],
           ],
         ),
       ),

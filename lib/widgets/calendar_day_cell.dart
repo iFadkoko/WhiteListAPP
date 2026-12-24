@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 
+/// Calendar day cell following Stitch's **No-Line Rule**: uses clean tonal
+/// surface shifts (`#141417` regular, `#27272C` today, `#4D41DF` / `#6C63FF`
+/// selected) without heavy outlines or translucent same-hue borders.
 class CalendarDayCell extends StatelessWidget {
   final DateTime day;
   final bool isSelected;
@@ -8,6 +12,7 @@ class CalendarDayCell extends StatelessWidget {
   final bool isOutside;
   final int taskCount;
   final bool hasCompletedAll;
+  final List<Color>? eventColors;
 
   const CalendarDayCell({
     super.key,
@@ -17,75 +22,104 @@ class CalendarDayCell extends StatelessWidget {
     this.isOutside = false,
     this.taskCount = 0,
     this.hasCompletedAll = false,
+    this.eventColors,
   });
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    final Color bgColor;
+    if (isSelected) {
+      bgColor = AppColors.lightPrimary;
+    } else if (isToday) {
+      bgColor = isDark
+          ? AppColors.darkSurfaceHighest
+          : AppColors.lightSurfaceHighest;
+    } else if (isOutside) {
+      bgColor = Colors.transparent;
+    } else {
+      bgColor = isDark
+          ? AppColors.darkSurfaceContainer
+          : AppColors.lightSurfaceLowest;
+    }
+
+    final Color textColor;
+    if (isSelected) {
+      textColor = Colors.white;
+    } else if (isOutside) {
+      textColor = isDark
+          ? AppColors.darkOutline.withValues(alpha: 0.5)
+          : AppColors.lightOutline.withValues(alpha: 0.45);
+    } else if (isToday) {
+      textColor = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
+    } else {
+      final hasEvents =
+          taskCount > 0 || (eventColors != null && eventColors!.isNotEmpty);
+      textColor = isDark
+          ? (hasEvents ? AppColors.darkOnSurface : AppColors.darkOnSurfaceVariant)
+          : (hasEvents ? AppColors.lightOnSurface : AppColors.lightOnSurfaceVariant);
+    }
+
+    final List<Color> dots;
+    if (eventColors != null && eventColors!.isNotEmpty) {
+      dots = eventColors!
+          .take(3)
+          .map((c) => isSelected ? Colors.white : c)
+          .toList();
+    } else if (taskCount > 0) {
+      final count = taskCount > 3 ? 3 : taskCount;
+      dots = List.generate(count, (index) {
+        if (isSelected) {
+          return index == 1 ? AppColors.accent : Colors.white;
+        }
+        return hasCompletedAll ? AppColors.success : AppColors.primary;
+      });
+    } else {
+      dots = const [];
+    }
+
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      margin: const EdgeInsets.all(4),
+      duration: const Duration(milliseconds: 120),
+      curve: Curves.easeOut,
+      margin: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: isSelected
-            ? AppColors.primary
-            : isToday
-                ? AppColors.primary.withValues(alpha: 0.12)
-                : Colors.transparent,
+        color: bgColor,
         borderRadius: BorderRadius.circular(12),
-        border: isToday && !isSelected
-            ? Border.all(color: AppColors.primary.withValues(alpha: 0.4), width: 1.5)
-            : null,
       ),
       child: Stack(
         alignment: Alignment.center,
         children: [
-          // Day number
           Center(
             child: Text(
               '${day.day}',
-              style: TextStyle(
-                fontSize: 14,
+              style: AppTheme.monoStyle(
+                fontSize: 13.5,
                 fontWeight: isSelected || isToday
                     ? FontWeight.w700
-                    : FontWeight.w500,
-                color: isSelected
-                    ? Colors.white
-                    : isOutside
-                        ? (isDark
-                            ? AppColors.darkTextHint.withValues(alpha: 0.4)
-                            : AppColors.lightTextHint.withValues(alpha: 0.4))
-                        : isToday
-                            ? AppColors.primary
-                            : (isDark
-                                ? AppColors.darkTextPrimary
-                                : AppColors.lightTextPrimary),
+                    : (dots.isNotEmpty ? FontWeight.w600 : FontWeight.w500),
+                color: textColor,
+                letterSpacing: 0,
               ),
             ),
           ),
-
-          // Task dots
-          if (taskCount > 0)
+          if (dots.isNotEmpty)
             Positioned(
-              bottom: 6,
+              bottom: 5,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
-                children: List.generate(
-                  taskCount > 3 ? 3 : taskCount,
-                  (index) => Container(
-                    width: 5,
-                    height: 5,
-                    margin: const EdgeInsets.symmetric(horizontal: 1),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? Colors.white.withValues(alpha: 0.8)
-                          : hasCompletedAll
-                              ? AppColors.success
-                              : AppColors.primary.withValues(alpha: 0.7),
-                      shape: BoxShape.circle,
+                children: [
+                  for (int i = 0; i < dots.length; i++)
+                    Container(
+                      width: 5,
+                      height: 5,
+                      margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                      decoration: BoxDecoration(
+                        color: dots[i],
+                        shape: BoxShape.circle,
+                      ),
                     ),
-                  ),
-                ),
+                ],
               ),
             ),
         ],
